@@ -1,0 +1,431 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>SKYDOCK | Landing Monitor</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 25px;
+  background: #101820;
+  color: #f3f6f8;
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  max-width: 950px;
+  margin: auto;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 25px;
+}
+
+h1 {
+  font-size: 27px;
+  margin: 0;
+}
+
+.subtitle {
+  color: #9eabb5;
+  font-size: 13px;
+  margin-top: 5px;
+}
+
+.card {
+  background: #1d2b36;
+  padding: 20px;
+  border-radius: 14px;
+  margin-bottom: 16px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.label {
+  color: #aebbc5;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.value {
+  font-size: 32px;
+  font-weight: 700;
+  margin-top: 10px;
+}
+
+.unit {
+  font-size: 15px;
+  color: #aebbc5;
+}
+
+.status {
+  display: inline-block;
+  background: #344451;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.online {
+  color: #70e0a0;
+}
+
+.offline {
+  color: #ff8e8e;
+}
+
+.hold {
+  color: #ffd166;
+  font-size: 22px;
+  font-weight: 700;
+  margin-top: 10px;
+}
+
+.levers {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.lever {
+  background: #263744;
+  border-radius: 10px;
+  padding: 15px 5px;
+  text-align: center;
+}
+
+.lever-name {
+  font-size: 12px;
+  color: #aebbc5;
+}
+
+.lever-state {
+  font-size: 14px;
+  font-weight: 700;
+  margin-top: 8px;
+}
+
+.pressed {
+  color: #70e0a0;
+}
+
+.released {
+  color: #ffd166;
+}
+
+.details {
+  color: #c5d0d8;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.warning {
+  color: #ffb1a8;
+  line-height: 1.6;
+}
+
+.small {
+  color: #84939e;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media(max-width:600px) {
+  body {
+    padding: 15px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .levers {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .value {
+    font-size: 28px;
+  }
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<header>
+  <div>
+    <h1>SKYDOCK</h1>
+    <div class="subtitle">LANDING MONITORING SYSTEM</div>
+  </div>
+
+  <div id="connection" class="status offline">
+    CONNECTING
+  </div>
+</header>
+
+<div class="card">
+  <div class="label">System status</div>
+  <div id="mode" class="hold">WAITING FOR DATA</div>
+  <div id="updated" class="small">
+    Waiting for first update...
+  </div>
+</div>
+
+<div class="grid">
+
+  <div class="card">
+    <div class="label">Height / sensor distance</div>
+    <div class="value" id="height">--</div>
+    <div class="unit">cm</div>
+  </div>
+
+  <div class="card">
+    <div class="label">Horizontal distance from centre</div>
+    <div class="value" id="offset">--</div>
+    <div class="unit">mm (rough camera estimate)</div>
+  </div>
+
+</div>
+
+<div class="card">
+  <div class="label">Horizontal position</div>
+  <div class="details">
+    X offset: <b id="offsetX">--</b> mm<br>
+    Y offset: <b id="offsetY">--</b> mm<br>
+    Camera measurement: <b id="camera">WAITING</b>
+  </div>
+</div>
+
+<div class="card">
+  <div class="label">Microlever statuses</div>
+
+  <div class="levers">
+
+    <div class="lever">
+      <div class="lever-name">MICROLEVER 1</div>
+      <div id="s0" class="lever-state">--</div>
+    </div>
+
+    <div class="lever">
+      <div class="lever-name">MICROLEVER 2</div>
+      <div id="s1" class="lever-state">--</div>
+    </div>
+
+    <div class="lever">
+      <div class="lever-name">MICROLEVER 3</div>
+      <div id="s2" class="lever-state">--</div>
+    </div>
+
+    <div class="lever">
+      <div class="lever-name">MICROLEVER 4</div>
+      <div id="s3" class="lever-state">--</div>
+    </div>
+
+  </div>
+</div>
+
+<div class="card">
+  <div class="label">Camera information</div>
+  <div class="details">
+    <b>Down camera:</b>
+    <div id="top">Waiting...</div>
+
+    <br>
+
+    <b>Up camera:</b>
+    <div id="bottom">Waiting...</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="label">System warnings</div>
+  <div id="warning" class="warning">
+    Waiting for camera data.
+  </div>
+</div>
+
+<p class="small">
+  SKYDOCK live monitoring dashboard.
+  Horizontal measurements are approximate image offsets,
+  not calibrated physical positioning.
+  This dashboard is for monitoring only.
+  It does not provide flight or descent control.
+</p>
+
+</main>
+
+<script type="module">
+
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+
+import { getDatabase, ref, onValue }
+from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+
+import { getAuth, signInAnonymously }
+from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAEUAkxcW0tHHqaMVsbI4ECE9XByblMqfo",
+  authDomain: "skydock-e289f.firebaseapp.com",
+  databaseURL: "https://skydock-e289f-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "skydock-e289f",
+  storageBucket: "skydock-e289f.firebasestorage.app",
+  messagingSenderId: "462158680094",
+  appId: "1:462158680094:web:67a76636162c1f3663de0f",
+  measurementId: "G-74MVBTBSR5"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const auth = getAuth(app);
+
+const $ = id => document.getElementById(id);
+
+function setConnection(online) {
+  $("connection").textContent =
+    online ? "CONNECTED" : "DISCONNECTED";
+
+  $("connection").className =
+    "status " + (online ? "online" : "offline");
+}
+
+function showNumber(value, digits = 1) {
+  return typeof value === "number" && Number.isFinite(value)
+    ? value.toFixed(digits)
+    : "--";
+}
+
+signInAnonymously(auth)
+.then(() => {
+
+  const statusRef = ref(db, "skydock");
+
+  onValue(statusRef, snapshot => {
+
+    const data = snapshot.val();
+
+    if (!data) {
+      setConnection(false);
+      return;
+    }
+
+    setConnection(true);
+
+    const vision = data.vision || {};
+
+    // System status
+    $("mode").textContent = vision.mode || "HOLD";
+
+    // Height / ultrasonic measurement
+    $("height").textContent =
+      data.distance_cm === null ||
+      data.distance_cm === undefined
+        ? "--"
+        : showNumber(Number(data.distance_cm));
+
+    // Horizontal camera offset
+    const offset = vision.top_offset_mm;
+
+    if (Array.isArray(offset) &&
+        offset.length >= 2 &&
+        offset.every(v => Number.isFinite(Number(v)))) {
+
+      const x = Number(offset[0]);
+      const y = Number(offset[1]);
+      const magnitude = Math.sqrt(x*x + y*y);
+
+      $("offset").textContent = magnitude.toFixed(1);
+      $("offsetX").textContent = x.toFixed(1);
+      $("offsetY").textContent = y.toFixed(1);
+
+    } else {
+
+      $("offset").textContent = "--";
+      $("offsetX").textContent = "--";
+      $("offsetY").textContent = "--";
+
+    }
+
+    // Camera detection
+    $("camera").textContent =
+      vision.top_found && vision.pad_found
+        ? "DETECTED"
+        : "WAITING / NOT DETECTED";
+
+    $("top").textContent = vision.top || "No reading";
+    $("bottom").textContent = vision.bottom || "No reading";
+
+    $("warning").textContent =
+      vision.warning || "No warning reported.";
+
+    // Microlevers
+    const switches = data.switches || [];
+
+    for (let i = 0; i < 4; i++) {
+
+      const sw = switches.find(
+        s => Number(s.gpio) === [14, 13, 25, 33][i]
+      );
+
+      const element = $("s" + i);
+
+      if (!sw) {
+        element.textContent = "UNKNOWN";
+        element.className = "lever-state";
+        continue;
+      }
+
+      element.textContent =
+        sw.pressed ? "PRESSED" : "RELEASED";
+
+      element.className =
+        "lever-state " +
+        (sw.pressed ? "pressed" : "released");
+    }
+
+    $("updated").textContent =
+      data.updated_at
+        ? "Last update: " +
+          new Date(data.updated_at).toLocaleTimeString()
+        : "Receiving live readings";
+
+  }, error => {
+
+    console.error(error);
+    setConnection(false);
+
+  });
+
+})
+.catch(error => {
+  console.error("Firebase authentication error:", error);
+  $("mode").textContent = "AUTHENTICATION ERROR";
+  setConnection(false);
+});
+
+</script>
+
+</body>
+</html>

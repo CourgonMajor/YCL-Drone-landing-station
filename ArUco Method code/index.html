@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101820">
+<title>SKYDOCK | Landing Monitor</title>
+<style>
+
+#height {
+  font-size: clamp(42px, 8vw, 58px);
+}
+
+#updated {
+  display: none;
+}
+.camera-row:last-child {
+  border-bottom: 0;
+}
+:root {
+  color-scheme: dark;
+  --page: #101820;
+  --card: #1d2b36;
+  --card-soft: #263744;
+  --border: #344653;
+  --text: #f3f6f8;
+  --muted: #aebbc5;
+  --subtle: #84939e;
+  --green: #70e0a0;
+  --yellow: #ffd166;
+  --red: #ff8e8e;
+  --blue: #8cc8ff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px;
+  background: var(--page);
+  color: var(--text);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+main { max-width: 1040px; margin: 0 auto; }
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+h1 { margin: 0; font-size: 28px; letter-spacing: .5px; }
+.subtitle { margin-top: 4px; color: var(--muted); font-size: 12px; letter-spacing: 1.2px; }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 7px 11px;
+  background: #263744;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  white-space: nowrap;
+}
+.badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.good { color: var(--green); }
+.warn { color: var(--yellow); }
+.bad { color: var(--red); }
+.info { color: var(--blue); }
+.card {
+  min-width: 0;
+  padding: 19px;
+  border: 1px solid rgba(255,255,255,.035);
+  border-radius: 15px;
+  margin-bottom: 15px;
+  background: var(--card);
+}
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+.label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.value { margin-top: 8px; font-size: 34px; font-weight: 750; line-height: 1.15; overflow-wrap: anywhere; }
+.unit { margin-top: 4px; color: var(--muted); font-size: 13px; }
+.status-title { margin-top: 9px; color: var(--yellow); font-size: clamp(19px, 3vw, 24px); font-weight: 800; }
+.status-sub { margin-top: 7px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.updated { margin-top: 10px; color: var(--subtle); font-size: 12px; }
+.section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 13px; }
+.measurement-line { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 13px; color: var(--muted); font-size: 14px; }
+.measurement-line strong { color: var(--text); font-variant-numeric: tabular-nums; }
+.description {
+  margin-top: 13px;
+  padding: 12px 13px;
+  border-radius: 10px;
+  background: var(--card-soft);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.caution { margin-top: 9px; color: var(--yellow); font-size: 12px; line-height: 1.5; }
+.health-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: var(--card-soft);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.health-row .badge {
+  flex-shrink: 0;
+}
+.status-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.status-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 10px; background: var(--card-soft); }
+.status-name { min-width: 0; color: var(--muted); font-size: 13px; }
+.status-item .badge { padding: 5px 8px; font-size: 10px; }
+.levers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.lever { padding: 14px 8px; border-radius: 11px; background: var(--card-soft); text-align: center; }
+.lever-name { color: var(--muted); font-size: 10px; letter-spacing: .6px; }
+.lever-state { margin-top: 8px; font-size: 14px; font-weight: 800; }
+.pressed { color: var(--green); }
+.released { color: var(--yellow); }
+.unknown { color: var(--subtle); }
+.camera-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.camera-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.camera-main { min-width: 0; }
+.camera-name { font-size: 14px; font-weight: 750; }
+.camera-detail { margin-top: 5px; color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.warning-text { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.warning-text.alert { color: #ffb1a8; }
+.footnote { margin: 18px 2px 0; color: var(--subtle); font-size: 11px; line-height: 1.65; }
+.obstruction-diagram {
+  width: 100%;
+  max-width: 540px;
+  margin: 12px auto;
+  display: block;
+}
+
+.diagram-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.obstruction-warning {
+  margin-top: 14px;
+  padding: 13px;
+  border-radius: 10px;
+  background: rgba(255, 142, 142, 0.10);
+  border: 1px solid rgba(255, 142, 142, 0.3);
+  color: var(--red);
+  font-size: 13px;
+  line-height: 1.55;
+}
+@media (max-width: 650px) {
+  body { padding: 14px; }
+  .grid { grid-template-columns: 1fr; gap: 0; }
+  .levers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .status-list { grid-template-columns: 1fr; }
+  .value { font-size: 30px; }
+  .card { padding: 16px; }
+}
+.camera-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.camera-metric {
+  padding: 14px;
+  border-radius: 11px;
+  background: var(--card-soft);
+}
+
+.camera-metric .value {
+  font-size: clamp(25px, 5vw, 36px);
+}
+
+.camera-note {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.camera-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.camera-status:last-child {
+  border-bottom: 0;
+}
+
+@media (max-width: 450px) {
+  .camera-grid {
+    grid-template-columns: 1fr;
+  }
+}
+#measurementChart {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  margin-top: 14px;
+  border-radius: 10px;
+  background: var(--card-soft);
+}
+
+#measurementSummary {
+  font-variant-numeric: tabular-nums;
+}
+.technical-toggle {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 18px;
+  margin: 5px 0 15px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: .5px;
+  cursor: pointer;
+}
+
+.technical-toggle:hover {
+  background: var(--card-soft);
+  color: var(--text);
+}
+
+#technicalArrow {
+  font-size: 19px;
+}
+
+#technicalDetails[hidden] {
+  display: none;
+}
+</style>
+</head>
+<body>
+<main>
+
+  <header>
+    <div>
+      <h1>SKYDOCK</h1>
+      <div class="subtitle">LANDING MONITOR</div>
+    </div>
+    <div id="connection" class="badge warn">CONNECTING</div>
+  </header>
+
+  <section class="card">
+    <div class="label">Height reading</div>
+    <div class="value" id="height">--</div>
+    <div class="unit">cm · Ultrasonic sensor</div>
+    <div id="heightMessage" class="caution">
+      Waiting for sensor data.
+    </div>
+  </section> 
+  <section class="card">
+  <div class="section-head">
+    <div class="label">Raw camera measurements</div>
+    <span class="badge info">TECHNICAL DATA</span>
+  </div>
+
+  <div class="camera-grid">
+    <div class="camera-metric">
+      <div class="label">Image X offset</div>
+      <div class="value" id="cameraX">--</div>
+      <div class="unit">Approximate image estimate</div>
+    </div>
+
+    <div class="camera-metric">
+      <div class="label">Image Y offset</div>
+      <div class="value" id="cameraY">--</div>
+      <div class="unit">Approximate image estimate</div>
+    </div>
+  </div>
+
+  <div class="camera-note">
+    These are approximate camera-image measurements, not calibrated
+    physical distances. They are technical observations only.
+  </div>
+</section>
+  <section class="card">
+    <button id="technicalToggle" class="technical-toggle"
+          type="button" aria-expanded="false">
+    <span>Technical Details</span>
+    <span id="technicalArrow">＋</span>
+  </button>
+
+  <div id="technicalDetails" hidden>
+
+  <section class="card">
+  <div class="section-head">
+    <div class="label">System health</div>
+    <span class="badge warn" id="overallHealth">CHECKING</span>
+  </div>
+
+  <div class="status-list">
+    <div class="status-item">
+      <span class="status-name">Top camera · Marker 4</span>
+      <span id="healthTop" class="badge warn">UNKNOWN</span>
+    </div>
+
+    <div class="status-item">
+      <span class="status-name">Bottom camera · Marker 5</span>
+      <span id="healthBottom" class="badge warn">UNKNOWN</span>
+    </div>
+
+    <div class="status-item">
+      <span class="status-name">Ultrasonic sensor</span>
+      <span id="healthUltrasonic" class="badge warn">UNKNOWN</span>
+    </div>
+
+    <div class="status-item">
+      <span class="status-name">Microlevers</span>
+      <span id="healthLevers" class="badge warn">UNKNOWN</span>
+    </div>
+
+    <div class="status-item">
+      <span class="status-name">Firebase updates</span>
+      <span id="healthFirebase" class="badge warn">UNKNOWN</span>
+    </div>
+  </div>
+
+  <div class="camera-note">
+    These indicators report data availability and detection status.
+    They do not certify that the hardware is fully functional.
+  </div>
+</section>
+ <section class="card">
+  <div class="section-head">
+    <div class="label">Camera overview</div>
+    <span id="cameraOverviewStatus" class="badge warn">WAITING</span>
+  </div>
+
+  <div class="status-list">
+    <div class="status-item">
+      <span class="status-name">Top camera</span>
+      <span id="overviewTopCamera" class="badge warn">UNKNOWN</span>
+    </div>
+
+    <div class="status-item">
+      <span class="status-name">Bottom camera</span>
+      <span id="overviewBottomCamera" class="badge warn">UNKNOWN</span>
+    </div>
+
+    <div class="status-item">
+      <span class="status-name">Bullseye reference</span>
+      <span id="overviewBullseye" class="badge warn">UNKNOWN</span>
+    </div>
+  </div>
+
+  <div class="camera-note">
+  Shows whether both camera feeds are updating and whether the
+  bullseye reference is available.
+</div>
+</section>
+
+<section class="card">
+  <div class="section-head">
+    <div class="label">Top camera observations</div>
+    <span id="cameraStatus" class="badge warn">WAITING</span>
+  </div>
+
+  <div class="camera-status">
+    <span>Marker 4 detection</span>
+    <span id="markerStatus" class="badge warn">WAITING</span>
+  </div>
+
+  <div class="camera-status">
+    <span>Detection method</span>
+    <strong id="detectionMethod">--</strong>
+  </div>
+
+  <div class="camera-status">
+    <span>Bullseye reference</span>
+    <span id="referenceStatus" class="badge warn">UNKNOWN</span>
+  </div>
+
+  <div class="camera-status">
+    <span>Measurement trend</span>
+    <span id="trendStatus" class="badge warn">COLLECTING</span>
+  </div>
+
+  <div class="camera-note">
+    Camera detection and measurement status. These are monitoring
+    observations, not calibrated landing-position guidance.
+  </div>
+</section>
+<!-- Measurement history: technical details only -->
+<section class="card">
+  <div class="section-head">
+    <div class="label">Camera measurement history</div>
+    <span class="badge info">RECENT READINGS</span>
+  </div>
+
+  <div class="camera-note">
+    Recent changes in the approximate camera measurement magnitude.
+    This is an observation of image data, not a calibrated physical measurement.
+  </div>
+
+  <svg id="measurementChart"
+       viewBox="0 0 320 110"
+       width="100%"
+       role="img"
+       aria-label="Graph of recent camera measurement magnitudes">
+
+    <line x1="10" y1="90" x2="310" y2="90"
+          stroke="#84939e" stroke-width="1"/>
+
+    <line x1="10" y1="10" x2="10" y2="90"
+          stroke="#84939e" stroke-width="1"/>
+
+    <polyline id="measurementLine"
+              points=""
+              fill="none"
+              stroke="#8cc8ff"
+              stroke-width="3"
+              stroke-linecap="round"
+              stroke-linejoin="round"/>
+  </svg>
+
+  <div class="camera-note" id="measurementSummary">
+    Waiting for enough camera measurements.
+  </div>
+</section>
+
+</div>
+</section>
+
+<section class="card">
+  <div class="section-head">
+    <div class="label">Landing pad layout</div>
+ </div>
+<svg viewBox="0 0 400 400" role="img" aria-label="Top-down illustration of the SKYDOCK landing pad and camera mounting assembly">
+  <!-- Landing pad -->
+  <rect x="25" y="20" width="350" height="350"
+        rx="12" fill="#b58b62" stroke="#d6b48e" stroke-width="3"/>
+
+  <!-- Bullseye -->
+  <circle cx="200" cy="195" r="65"
+          fill="none" stroke="#f5f5f5" stroke-width="3"/>
+  <circle cx="200" cy="195" r="42"
+          fill="none" stroke="#f5f5f5" stroke-width="3"/>
+  <!-- Fixed landing-pad centre reference -->
+<circle cx="200" cy="195" r="11"
+        fill="#ffffff" stroke="#111820" stroke-width="3"/>
+<circle cx="200" cy="195" r="3"
+        fill="#111820"/>
+
+  <!-- Horizontal PVC mounting pole -->
+  <rect x="25" y="185" width="350" height="20"
+        rx="9" fill="#777f89" stroke="#c3c9d0" stroke-width="2"/>
+
+  <!-- Central mounting bracket -->
+  <rect x="183" y="170" width="34" height="50"
+        rx="5" fill="#303943" stroke="#aab2bd" stroke-width="2"/>
+
+  <!-- Camera barrel: north side -->
+  <rect x="192" y="125" width="16" height="45"
+        rx="5" fill="#202832" stroke="#aab2bd" stroke-width="2"/>
+
+  <!-- Camera body: south side -->
+  <rect x="177" y="220" width="46" height="52"
+        rx="8" fill="#202832" stroke="#aab2bd" stroke-width="2"/>
+  <circle cx="200" cy="272" r="9"
+          fill="#111820" stroke="#aab2bd" stroke-width="2"/>
+
+
+  <!-- Labels -->
+  <g fill="#ffffff" font-size="11" font-family="Arial">
+    <text x="200" y="42" text-anchor="middle">NORTH</text>
+    <text x="200" y="105" text-anchor="middle">CAMERA BARREL</text>
+    <text x="200" y="295" text-anchor="middle">CAMERA BODY</text>
+    <text x="200" y="345" text-anchor="middle">LANDING PAD</text>
+  </g>
+</svg>
+
+    <div class="diagram-legend">
+      <div class="legend-item">
+        <span class="legend-dot" style="background:#aebbc5"></span>
+        Pole
+      </div>
+      <div class="legend-item">
+        <span class="legend-dot" style="background:#343c43"></span>
+        Bracket
+      </div>
+      <div class="legend-item">
+        <span class="legend-dot" style="background:#111820;border:1px solid #84939e"></span>
+        Camera assembly
+      </div>
+      <div class="legend-item">
+        <span class="legend-dot" style="background:#70e0a0"></span>
+        Target centre
+      </div>
+    </div>
+
+    <div class="obstruction-warning">
+      <strong>Obstruction present</strong><br>
+      The pole and camera assembly extend over the landing pad.
+      Their physical clearance has not been measured.
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <div class="label">Microlever status</div>
+    </div>
+    <div class="levers">
+      <div class="lever">
+        <div class="lever-name">MICROLEVER 1</div>
+        <div id="s0" class="lever-state unknown">UNKNOWN</div>
+      </div>
+      <div class="lever">
+        <div class="lever-name">MICROLEVER 2</div>
+        <div id="s1" class="lever-state unknown">UNKNOWN</div>
+      </div>
+      <div class="lever">
+        <div class="lever-name">MICROLEVER 3</div>
+        <div id="s2" class="lever-state unknown">UNKNOWN</div>
+      </div>
+      <div class="lever">
+        <div class="lever-name">MICROLEVER 4</div>
+        <div id="s3" class="lever-state unknown">UNKNOWN</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="label">System message</div>
+    <div id="warning" class="warning-text">
+      Waiting for sensor data.
+    </div>
+  </section>
+
+  <p class="footnote">
+    SKYDOCK is a monitoring prototype. Height is a sensor-to-surface
+    measurement and may not represent absolute drone height. The diagram
+    is illustrative and not to scale.
+  </p>
+</main>
+
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAEUAkxcW0tHHqaMVsbI4ECE9XByblMqfo",
+  authDomain: "skydock-e289f.firebaseapp.com",
+  databaseURL: "https://skydock-e289f-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "skydock-e289f",
+  storageBucket: "skydock-e289f.firebasestorage.app",
+  messagingSenderId: "462158680094",
+  appId: "1:462158680094:web:67a76636162c1f3663de0f",
+  measurementId: "G-74MVBTBSR5"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const auth = getAuth(app);
+const $ = id => document.getElementById(id);
+const GPIO_PINS = [14, 13, 25, 33];
+let lastData = null;
+let lastUpdateMs = null;
+let firebaseConnected = false;
+let listenerError = false;
+
+let offsetHistory = [];
+
+function setBadge(id, text, tone = "warn") {
+  const element = $(id);
+  element.textContent = text;
+  element.className = `badge ${tone}`;
+}
+
+function setHealth(id, text, tone = "warn") {
+  setBadge(id, text, tone);
+}
+
+function setConnection() {
+  if (listenerError) {
+    setBadge("connection", "DATABASE ERROR", "bad");
+    setHealth("healthFirebase", "ERROR", "bad");
+    setHealth("overallHealth", "CHECK", "warn");
+    return;
+  }
+
+  if (!firebaseConnected) {
+    setBadge("connection", "DISCONNECTED", "bad");
+    setHealth("healthFirebase", "OFFLINE", "bad");
+    setHealth("overallHealth", "CHECK", "warn");
+    return;
+  }
+
+  if (lastUpdateMs === null) {
+    setBadge("connection", "CONNECTED · NO TIMESTAMP", "warn");
+    setHealth("healthFirebase", "UNKNOWN", "warn");
+    setHealth("overallHealth", "CHECK", "warn");
+    return;
+  }
+
+  const age = (Date.now() - lastUpdateMs) / 1000;
+
+  if (age <= 5) {
+    setBadge("connection", "LIVE DATA", "good");
+    setHealth("healthFirebase", "OK", "good");
+  } else {
+    setBadge("connection", "DATA STALE", "bad");
+    setHealth("healthFirebase", "STALE", "bad");
+  }
+
+  updateOverallHealth();
+}
+
+function updateOverallHealth() {
+  const requiredStatuses = [
+    $("healthTop").textContent !== "UNKNOWN",
+    $("healthBottom").textContent !== "UNKNOWN",
+    $("healthUltrasonic").textContent === "READING OK",
+    $("healthLevers").textContent === "4 STATES RECEIVED",
+    $("healthFirebase").textContent === "OK",
+    $("overviewTopCamera").textContent === "FRESH",
+    $("overviewBottomCamera").textContent === "FRESH"
+  ];
+
+  const allReporting = requiredStatuses.every(Boolean);
+
+  if (allReporting) {
+    setHealth("overallHealth", "ALL SOURCES REPORTING", "good");
+  } else {
+    setHealth("overallHealth", "CHECK DATA", "warn");
+  }
+}
+
+function setState(id, text, tone) {
+  setBadge(id, text, tone);
+}
+
+function formatAge(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return "age unavailable";
+  if (seconds < 2) return "updated just now";
+  return `updated ${Math.floor(seconds)} seconds ago`;
+}
+
+function getImagePosition(x, y) {
+  const threshold = 2;
+  let horizontal = "horizontally centred";
+  let vertical = "vertically centred";
+
+  if (x > threshold) horizontal = `${Math.abs(x).toFixed(1)} mm image-right`;
+  else if (x < -threshold) horizontal = `${Math.abs(x).toFixed(1)} mm image-left`;
+
+  if (y > threshold) vertical = `${Math.abs(y).toFixed(1)} mm image-down`;
+  else if (y < -threshold) vertical = `${Math.abs(y).toFixed(1)} mm image-up`;
+
+  return `In the camera image, marker 4 appears ${horizontal} and ${vertical} relative to the bullseye centre.`;
+}
+function renderMeasurementChart() {
+  const line = $("measurementLine");
+  const summary = $("measurementSummary");
+
+  if (offsetHistory.length === 0) {
+    line.setAttribute("points", "");
+    summary.textContent =
+      "Waiting for camera measurements.";
+    return;
+  }
+
+  const maximum = Math.max(...offsetHistory, 1) * 1.15;
+
+  const points = offsetHistory.map((value, index) => {
+    const x = 10 + (index / Math.max(1, offsetHistory.length - 1)) * 300;
+    const y = 90 - (value / maximum) * 75;
+
+    return `${x},${y}`;
+  });
+
+  line.setAttribute("points", points.join(" "));
+
+  const latest = offsetHistory[offsetHistory.length - 1];
+
+  summary.textContent =
+    `Latest reported magnitude: ${latest.toFixed(1)} (approximate image estimate).`;
+}
+
+function updateCameraPanel(vision) {
+  const offset = vision.top_offset_mm;
+
+  const validOffset =
+    Array.isArray(offset) &&
+    offset.length >= 2 &&
+    Number.isFinite(offset[0]) &&
+    Number.isFinite(offset[1]);
+
+  // Marker detection
+  if (vision.top_found === true) {
+    setBadge("markerStatus", "DETECTED", "good");
+  } else {
+    setBadge("markerStatus", "NOT DETECTED", "bad");
+  }
+
+  // Detection method
+  const method = String(vision.top_detection_method || "Unknown");
+  $("detectionMethod").textContent = method;
+
+  // Bullseye reference
+  if (vision.pad_reference_locked === true) {
+    setBadge("referenceStatus", "LOCKED", "good");
+  } else {
+    setBadge("referenceStatus", "NOT LOCKED", "warn");
+  }
+
+  // Offset values
+  if (!validOffset || vision.top_found !== true) {
+    $("cameraX").textContent = "--";
+    $("cameraY").textContent = "--";
+
+        offsetHistory = [];
+    renderMeasurementChart();
+
+    setBadge("cameraStatus", "NO MEASUREMENT", "warn");
+    setBadge("trendStatus", "UNAVAILABLE", "warn");
+    return;
+  }
+
+  const x = Number(offset[0]);
+  const y = Number(offset[1]);
+
+  $("cameraX").textContent = x.toFixed(1);
+  $("cameraY").textContent = y.toFixed(1);
+
+  setBadge("cameraStatus", "DATA RECEIVED", "good");
+
+  // Store the magnitude of recent measurements.
+  const magnitude = Math.sqrt(x * x + y * y);
+
+  offsetHistory.push(magnitude);
+
+  if (offsetHistory.length > 8) {
+    offsetHistory.shift();
+  }
+renderMeasurementChart();
+  // Wait until enough readings have arrived.
+  if (offsetHistory.length < 6) {
+    setBadge("trendStatus", "COLLECTING", "warn");
+    return;
+  }
+
+  const older = offsetHistory.slice(0, 3);
+  const recent = offsetHistory.slice(-3);
+
+  const average = values =>
+    values.reduce((sum, value) => sum + value, 0) / values.length;
+
+  const oldAverage = average(older);
+  const newAverage = average(recent);
+
+  const difference = newAverage - oldAverage;
+  const threshold = Math.max(1.5, oldAverage * 0.15);
+
+  if (difference > threshold) {
+    setBadge("trendStatus", "INCREASING", "warn");
+  } else if (difference < -threshold) {
+    setBadge("trendStatus", "DECREASING", "info");
+  } else {
+    setBadge("trendStatus", "STABLE", "good");
+  }
+  
+}
+function updateCameraFreshness(vision) {
+  function updateStatus(id, age) {
+    if (typeof age !== "number" || !Number.isFinite(age)) {
+      setBadge(id, "UNKNOWN", "warn");
+      return;
+    }
+
+    if (age <= 1.5) {
+      setBadge(id, `FRESH (${age.toFixed(2)}s)`, "good");
+    } else {
+      setBadge(id, `STALE (${age.toFixed(2)}s)`, "bad");
+    }
+  }
+
+  updateStatus("topCameraFreshness", vision.top_frame_age);
+  updateStatus("bottomCameraFreshness", vision.bottom_frame_age);
+    // Update the normal-view camera overview.
+  const topFresh =
+    typeof vision.top_frame_age === "number" &&
+    vision.top_frame_age <= 1.5;
+
+  const bottomFresh =
+    typeof vision.bottom_frame_age === "number" &&
+    vision.bottom_frame_age <= 1.5;
+
+  setBadge(
+    "overviewTopCamera",
+    topFresh ? "FRESH" : "STALE / UNKNOWN",
+    topFresh ? "good" : "warn"
+  );
+
+  setBadge(
+    "overviewBottomCamera",
+    bottomFresh ? "FRESH" : "STALE / UNKNOWN",
+    bottomFresh ? "good" : "warn"
+  );
+
+  const referenceLocked = vision.pad_reference_locked === true;
+
+  setBadge(
+    "overviewBullseye",
+    referenceLocked ? "LOCKED" : "NOT LOCKED",
+    referenceLocked ? "good" : "warn"
+  );
+
+  const camerasReady = topFresh && bottomFresh;
+
+  setBadge(
+    "cameraOverviewStatus",
+    camerasReady ? "CAMERAS REPORTING" : "CHECK CAMERAS",
+    camerasReady ? "good" : "warn"
+  );
+}
+function updateSystemHealth(data) {
+  const vision = data.vision || {};
+
+updateCameraFreshness(vision);
+
+  // Top camera: marker 4
+  if (typeof vision.top_found === "boolean") {
+    setHealth(
+      "healthTop",
+      vision.top_found ? "DETECTED" : "NOT DETECTED",
+      vision.top_found ? "good" : "warn"
+    );
+  } else {
+    setHealth("healthTop", "UNKNOWN", "warn");
+  }
+
+  // Bottom camera: marker 5
+  if (typeof vision.bottom_found === "boolean") {
+    setHealth(
+      "healthBottom",
+      vision.bottom_found ? "DETECTED" : "NOT DETECTED",
+      vision.bottom_found ? "good" : "warn"
+    );
+  } else {
+    setHealth("healthBottom", "UNKNOWN", "warn");
+  }
+
+  // Ultrasonic sensor
+  const distance = Number(data.distance_cm);
+
+  if (
+    data.distance_cm !== null &&
+    data.distance_cm !== undefined &&
+    Number.isFinite(distance) &&
+    distance > 0
+  ) {
+    setHealth("healthUltrasonic", "READING OK", "good");
+  } else {
+    setHealth("healthUltrasonic", "CHECK READING", "warn");
+  }
+
+  // Four microlevers
+  const switches = Array.isArray(data.switches)
+    ? data.switches
+    : [];
+
+  const validSwitches = GPIO_PINS.every(pin =>
+    switches.some(item =>
+      Number(item.gpio) === pin &&
+      typeof item.pressed === "boolean"
+    )
+  );
+
+  setHealth(
+    "healthLevers",
+    validSwitches ? "4 STATES RECEIVED" : "INCOMPLETE",
+    validSwitches ? "good" : "warn"
+  );
+
+  updateOverallHealth();
+}
+function updateDashboard(data) {
+  lastData = data;
+  updateSystemHealth(data);
+
+  // Height
+  const distance = data.distance_cm == null
+    ? NaN
+    : Number(data.distance_cm);
+
+  $("height").textContent = Number.isFinite(distance)
+    ? distance.toFixed(1)
+    : "--";
+
+  $("heightMessage").textContent = Number.isFinite(distance)
+    ? "Sensor reading received."
+    : "Height reading unavailable.";
+
+  // Microlevers
+  const switches = Array.isArray(data.switches)
+    ? data.switches
+    : [];
+
+  for (let i = 0; i < GPIO_PINS.length; i++) {
+    const sw = switches.find(
+      item => Number(item.gpio) === GPIO_PINS[i]
+    );
+
+    const element = $("s" + i);
+
+    if (!sw || typeof sw.pressed !== "boolean") {
+      element.textContent = "UNKNOWN";
+      element.className = "lever-state unknown";
+    } else {
+      element.textContent = sw.pressed
+        ? "PRESSED"
+        : "NOT PRESSED";
+
+      element.className = "lever-state " +
+        (sw.pressed ? "pressed" : "released");
+    }
+  }
+
+  // Camera observations
+  const vision = data.vision || {};
+  updateCameraPanel(vision);
+
+  // System message
+  const warning = String(vision.warning || "");
+
+  $("warning").textContent = warning ||
+    "Sensor data received. Monitoring only.";
+
+  $("warning").className = "warning-text";
+}
+
+function refreshFreshness() {
+  if (lastUpdateMs === null) {
+    setConnection();
+    return;
+  }
+
+  const age = Math.max(0, (Date.now() - lastUpdateMs) / 1000);
+
+  setConnection();
+
+  if (listenerError) {
+    return;
+  }
+
+    if (age > 5) {
+    // The combined Firebase feed has stopped updating.
+    setHealth("healthTop", "STALE", "bad");
+    setHealth("healthBottom", "STALE", "bad");
+    setHealth("healthUltrasonic", "STALE", "bad");
+    setHealth("healthLevers", "STALE", "bad");
+
+    setBadge("topCameraFreshness", "STALE", "bad");
+    setBadge("bottomCameraFreshness", "STALE", "bad");
+
+    // Update Camera Overview as well.
+    setBadge("overviewTopCamera", "STALE", "bad");
+    setBadge("overviewBottomCamera", "STALE", "bad");
+    setBadge("cameraOverviewStatus", "DATA STALE", "bad");
+
+    setHealth("overallHealth", "DATA STALE", "bad");
+
+    $("warning").textContent =
+      "No recent updates received. Displayed readings may be outdated.";
+
+    $("warning").className = "warning-text alert";
+  } else if (lastData) {
+    // Restore individual statuses when fresh updates resume.
+    updateSystemHealth(lastData);
+  }
+}
+
+
+signInAnonymously(auth)
+  .then(() => {
+    firebaseConnected = true;
+    setConnection();
+
+    onValue(ref(db, "skydock"), snapshot => {
+      listenerError = false;
+      firebaseConnected = true;
+
+      const data = snapshot.val();
+
+      if (!data) {
+        [
+  "healthTop",
+  "healthBottom",
+  "healthUltrasonic",
+  "healthLevers",
+  "healthFirebase"
+].forEach(id => setHealth(id, "UNKNOWN", "warn"));
+
+setHealth("overallHealth", "NO DATA", "warn");
+setBadge("topCameraFreshness", "UNKNOWN", "warn");
+setBadge("bottomCameraFreshness", "UNKNOWN", "warn");
+
+setBadge("overviewTopCamera", "UNKNOWN", "warn");
+setBadge("overviewBottomCamera", "UNKNOWN", "warn");
+setBadge("overviewBullseye", "UNKNOWN", "warn");
+setBadge("cameraOverviewStatus", "WAITING FOR DATA", "warn");
+        offsetHistory = [];
+
+        $("cameraX").textContent = "--";
+        $("cameraY").textContent = "--";
+        $("detectionMethod").textContent = "--";
+
+        setBadge("cameraStatus", "WAITING", "warn");
+        setBadge("markerStatus", "WAITING", "warn");
+        setBadge("referenceStatus", "UNKNOWN", "warn");
+        setBadge("trendStatus", "COLLECTING", "warn");
+
+        lastData = null;
+        lastUpdateMs = null;
+
+        $("height").textContent = "--";
+        $("heightMessage").textContent =
+          "Waiting for sensor data.";
+
+        $("warning").textContent =
+          "No data found in the skydock database node.";
+
+        $("warning").className = "warning-text";
+
+        for (let i = 0; i < 4; i++) {
+          $("s" + i).textContent = "UNKNOWN";
+          $("s" + i).className = "lever-state unknown";
+        }
+
+        setConnection();
+        return;
+      }
+
+      updateDashboard(data);
+
+      const parsed = data.updated_at
+        ? Date.parse(data.updated_at)
+        : NaN;
+
+      lastUpdateMs = Number.isFinite(parsed)
+        ? parsed
+        : null;
+
+      refreshFreshness();
+
+    }, error => {
+      console.error("Firebase database listener error:", error);
+
+      listenerError = true;
+      firebaseConnected = false;
+
+      $("warning").textContent =
+        error.message || "The database listener failed.";
+
+      $("warning").className = "warning-text alert";
+
+      setConnection();
+    });
+  })
+  .catch(error => {
+    console.error("Firebase authentication error:", error);
+
+    listenerError = true;
+    firebaseConnected = false;
+
+    $("warning").textContent =
+      error.message || "Firebase sign-in failed.";
+
+    $("warning").className = "warning-text alert";
+
+    setConnection();
+  });
+const technicalToggle = $("technicalToggle");
+const technicalDetails = $("technicalDetails");
+
+technicalToggle.addEventListener("click", () => {
+  const isOpening = technicalDetails.hidden;
+
+  technicalDetails.hidden = !isOpening;
+
+  technicalToggle.setAttribute(
+    "aria-expanded",
+    String(isOpening)
+  );
+
+  $("technicalArrow").textContent = isOpening ? "－" : "＋";
+});
+
+setInterval(refreshFreshness, 1000);
+</script>
+</body>
+</html>
