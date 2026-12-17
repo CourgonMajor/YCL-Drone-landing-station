@@ -904,7 +904,7 @@ class FirebaseBridge:
     def sign_in(self):
         url = (
             "https://identitytoolkit.googleapis.com/v1/"
-            "accounts:signUp?key=" + "AIzaSyAEUAkxcW0tHHqaMVsbI4ECE9XByblMqfo"
+            "accounts:signUp?key=" + "REDACTED"
         )
 
         request = urllib.request.Request(
@@ -928,7 +928,7 @@ class FirebaseBridge:
     def refresh(self):
         url = (
             "https://securetoken.googleapis.com/v1/token?key="
-            + "AIzaSyAEUAkxcW0tHHqaMVsbI4ECE9XByblMqfo"
+            + "REDACTED"
         )
 
         data = urllib.parse.urlencode({
