@@ -1065,9 +1065,9 @@ def describe_offset_trend(history):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--down-camera", type=int, default=1,
+    parser.add_argument("--down-camera", type=int, default=0,
                         help="Camera looking down at board (default: 1)")
-    parser.add_argument("--up-camera", type=int, default=0,
+    parser.add_argument("--up-camera", type=int, default=1,
                         help="Camera looking up at drone underside (default: 0)")
     parser.add_argument("--esp32", default="http://10.118.50.242",
                     help="ESP32 address")
@@ -1162,6 +1162,8 @@ def main():
     last_post = 0.0
     last_warning = 0.0
     last_marker4_template_submit = 0.0
+    last_down_frame_time = None
+    last_up_frame_time = None
 
     # Acquire the bullseye once for each camera setup/session.
     pad_history = deque(maxlen=5)
@@ -1173,6 +1175,11 @@ def main():
         while True:
             down_ok, down_frame = down.read()
             up_ok, up_frame = up.read()
+            frame_time = time.monotonic()
+            if down_ok:
+                last_down_frame_time = frame_time
+            if up_ok:
+                last_up_frame_time = frame_time
 
             if "fps_start" not in locals():
                 fps_start = time.time()
@@ -1573,6 +1580,8 @@ def main():
                 "top_verified": top is not None and top_detection_method == "ArUco",
                 "top_detection_method": top_detection_method,
                 "bottom_found": bottom is not None,
+                "top_frame_age": (None if last_down_frame_time is None else round(time.monotonic() - last_down_frame_time, 2)),
+                "bottom_frame_age": (None if last_up_frame_time is None else round(time.monotonic() - last_up_frame_time, 2)),
                 "offset_trend": offset_trend,
                 "offset_magnitude_mm": (
                 None if dx_mm is None or dy_mm is None

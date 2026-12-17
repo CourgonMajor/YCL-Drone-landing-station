@@ -102,6 +102,22 @@ h1 { margin: 0; font-size: 28px; letter-spacing: .5px; }
   line-height: 1.55;
 }
 .caution { margin-top: 9px; color: var(--yellow); font-size: 12px; line-height: 1.5; }
+.health-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: var(--card-soft);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.health-row .badge {
+  flex-shrink: 0;
+}
 .status-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .status-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 10px; background: var(--card-soft); }
 .status-name { min-width: 0; color: var(--muted); font-size: 13px; }
@@ -209,6 +225,47 @@ h1 { margin: 0; font-size: 28px; letter-spacing: .5px; }
     grid-template-columns: 1fr;
   }
 }
+#measurementChart {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  margin-top: 14px;
+  border-radius: 10px;
+  background: var(--card-soft);
+}
+
+#measurementSummary {
+  font-variant-numeric: tabular-nums;
+}
+.technical-toggle {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 18px;
+  margin: 5px 0 15px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: .5px;
+  cursor: pointer;
+}
+
+.technical-toggle:hover {
+  background: var(--card-soft);
+  color: var(--text);
+}
+
+#technicalArrow {
+  font-size: 19px;
+}
+
+#technicalDetails[hidden] {
+  display: none;
+}
 </style>
 </head>
 <body>
@@ -229,11 +286,11 @@ h1 { margin: 0; font-size: 28px; letter-spacing: .5px; }
     <div id="heightMessage" class="caution">
       Waiting for sensor data.
     </div>
-  </section>
-<section class="card">
+  </section> 
+  <section class="card">
   <div class="section-head">
-    <div class="label">Top camera observations</div>
-    <span id="cameraStatus" class="badge warn">WAITING</span>
+    <div class="label">Raw camera measurements</div>
+    <span class="badge info">TECHNICAL DATA</span>
   </div>
 
   <div class="camera-grid">
@@ -248,6 +305,93 @@ h1 { margin: 0; font-size: 28px; letter-spacing: .5px; }
       <div class="value" id="cameraY">--</div>
       <div class="unit">Approximate image estimate</div>
     </div>
+  </div>
+
+  <div class="camera-note">
+    These are approximate camera-image measurements, not calibrated
+    physical distances. They are technical observations only.
+  </div>
+</section>
+  <section class="card">
+    <button id="technicalToggle" class="technical-toggle"
+          type="button" aria-expanded="false">
+    <span>Technical Details</span>
+    <span id="technicalArrow">＋</span>
+  </button>
+
+  <div id="technicalDetails" hidden>
+
+  <section class="card">
+  <div class="section-head">
+    <div class="label">System health</div>
+    <span class="badge warn" id="overallHealth">CHECKING</span>
+  </div>
+
+  <div class="status-list">
+    <div class="status-item">
+      <span class="status-name">Top camera · Marker 4</span>
+      <span id="healthTop" class="badge warn">UNKNOWN</span>
+    </div>
+
+    <div class="status-item">
+      <span class="status-name">Bottom camera · Marker 5</span>
+      <span id="healthBottom" class="badge warn">UNKNOWN</span>
+    </div>
+
+    <div class="status-item">
+      <span class="status-name">Ultrasonic sensor</span>
+      <span id="healthUltrasonic" class="badge warn">UNKNOWN</span>
+    </div>
+
+    <div class="status-item">
+      <span class="status-name">Microlevers</span>
+      <span id="healthLevers" class="badge warn">UNKNOWN</span>
+    </div>
+
+    <div class="status-item">
+      <span class="status-name">Firebase updates</span>
+      <span id="healthFirebase" class="badge warn">UNKNOWN</span>
+    </div>
+  </div>
+
+  <div class="camera-note">
+    These indicators report data availability and detection status.
+    They do not certify that the hardware is fully functional.
+  </div>
+</section>
+ <section class="card">
+  <div class="section-head">
+    <div class="label">Camera overview</div>
+    <span id="cameraOverviewStatus" class="badge warn">WAITING</span>
+  </div>
+
+  <div class="status-list">
+    <div class="status-item">
+      <span class="status-name">Top camera</span>
+      <span id="overviewTopCamera" class="badge warn">UNKNOWN</span>
+    </div>
+
+    <div class="status-item">
+      <span class="status-name">Bottom camera</span>
+      <span id="overviewBottomCamera" class="badge warn">UNKNOWN</span>
+    </div>
+
+    <div class="status-item">
+      <span class="status-name">Bullseye reference</span>
+      <span id="overviewBullseye" class="badge warn">UNKNOWN</span>
+    </div>
+  </div>
+
+  <div class="camera-note">
+  Shows whether both camera feeds are updating and whether the
+  bullseye reference is available.
+</div>
+</section>
+
+<section class="card">
+  <div class="section-head">
+    <div class="label">Top camera observations</div>
+    <span id="cameraStatus" class="badge warn">WAITING</span>
   </div>
 
   <div class="camera-status">
@@ -271,20 +415,55 @@ h1 { margin: 0; font-size: 28px; letter-spacing: .5px; }
   </div>
 
   <div class="camera-note">
-    These are approximate camera-image measurements, not calibrated
-    physical distances. A tracked marker is not the same as a freshly
-    decoded marker. This panel provides observations only.
+    Camera detection and measurement status. These are monitoring
+    observations, not calibrated landing-position guidance.
+  </div>
+</section>
+<!-- Measurement history: technical details only -->
+<section class="card">
+  <div class="section-head">
+    <div class="label">Camera measurement history</div>
+    <span class="badge info">RECENT READINGS</span>
+  </div>
+
+  <div class="camera-note">
+    Recent changes in the approximate camera measurement magnitude.
+    This is an observation of image data, not a calibrated physical measurement.
+  </div>
+
+  <svg id="measurementChart"
+       viewBox="0 0 320 110"
+       width="100%"
+       role="img"
+       aria-label="Graph of recent camera measurement magnitudes">
+
+    <line x1="10" y1="90" x2="310" y2="90"
+          stroke="#84939e" stroke-width="1"/>
+
+    <line x1="10" y1="10" x2="10" y2="90"
+          stroke="#84939e" stroke-width="1"/>
+
+    <polyline id="measurementLine"
+              points=""
+              fill="none"
+              stroke="#8cc8ff"
+              stroke-width="3"
+              stroke-linecap="round"
+              stroke-linejoin="round"/>
+  </svg>
+
+  <div class="camera-note" id="measurementSummary">
+    Waiting for enough camera measurements.
   </div>
 </section>
 
-  
+</div>
+</section>
 
-  <section class="card">
-    <div class="section-head">
-      <div class="label">Landing pad layout</div>
-      <span class="badge warn">ILLUSTRATIVE</span>
-    </div>
-
+<section class="card">
+  <div class="section-head">
+    <div class="label">Landing pad layout</div>
+ </div>
 <svg viewBox="0 0 400 400" role="img" aria-label="Top-down illustration of the SKYDOCK landing pad and camera mounting assembly">
   <!-- Landing pad -->
   <rect x="25" y="20" width="350" height="350"
@@ -428,22 +607,63 @@ function setBadge(id, text, tone = "warn") {
   element.className = `badge ${tone}`;
 }
 
+function setHealth(id, text, tone = "warn") {
+  setBadge(id, text, tone);
+}
+
 function setConnection() {
   if (listenerError) {
     setBadge("connection", "DATABASE ERROR", "bad");
+    setHealth("healthFirebase", "ERROR", "bad");
+    setHealth("overallHealth", "CHECK", "warn");
     return;
   }
+
   if (!firebaseConnected) {
     setBadge("connection", "DISCONNECTED", "bad");
+    setHealth("healthFirebase", "OFFLINE", "bad");
+    setHealth("overallHealth", "CHECK", "warn");
     return;
   }
+
   if (lastUpdateMs === null) {
     setBadge("connection", "CONNECTED · NO TIMESTAMP", "warn");
+    setHealth("healthFirebase", "UNKNOWN", "warn");
+    setHealth("overallHealth", "CHECK", "warn");
     return;
   }
+
   const age = (Date.now() - lastUpdateMs) / 1000;
-  if (age <= 5) setBadge("connection", "LIVE DATA", "good");
-  else setBadge("connection", "DATA STALE", "bad");
+
+  if (age <= 5) {
+    setBadge("connection", "LIVE DATA", "good");
+    setHealth("healthFirebase", "OK", "good");
+  } else {
+    setBadge("connection", "DATA STALE", "bad");
+    setHealth("healthFirebase", "STALE", "bad");
+  }
+
+  updateOverallHealth();
+}
+
+function updateOverallHealth() {
+  const requiredStatuses = [
+    $("healthTop").textContent !== "UNKNOWN",
+    $("healthBottom").textContent !== "UNKNOWN",
+    $("healthUltrasonic").textContent === "READING OK",
+    $("healthLevers").textContent === "4 STATES RECEIVED",
+    $("healthFirebase").textContent === "OK",
+    $("overviewTopCamera").textContent === "FRESH",
+    $("overviewBottomCamera").textContent === "FRESH"
+  ];
+
+  const allReporting = requiredStatuses.every(Boolean);
+
+  if (allReporting) {
+    setHealth("overallHealth", "ALL SOURCES REPORTING", "good");
+  } else {
+    setHealth("overallHealth", "CHECK DATA", "warn");
+  }
 }
 
 function setState(id, text, tone) {
@@ -469,6 +689,34 @@ function getImagePosition(x, y) {
 
   return `In the camera image, marker 4 appears ${horizontal} and ${vertical} relative to the bullseye centre.`;
 }
+function renderMeasurementChart() {
+  const line = $("measurementLine");
+  const summary = $("measurementSummary");
+
+  if (offsetHistory.length === 0) {
+    line.setAttribute("points", "");
+    summary.textContent =
+      "Waiting for camera measurements.";
+    return;
+  }
+
+  const maximum = Math.max(...offsetHistory, 1) * 1.15;
+
+  const points = offsetHistory.map((value, index) => {
+    const x = 10 + (index / Math.max(1, offsetHistory.length - 1)) * 300;
+    const y = 90 - (value / maximum) * 75;
+
+    return `${x},${y}`;
+  });
+
+  line.setAttribute("points", points.join(" "));
+
+  const latest = offsetHistory[offsetHistory.length - 1];
+
+  summary.textContent =
+    `Latest reported magnitude: ${latest.toFixed(1)} (approximate image estimate).`;
+}
+
 function updateCameraPanel(vision) {
   const offset = vision.top_offset_mm;
 
@@ -501,7 +749,8 @@ function updateCameraPanel(vision) {
     $("cameraX").textContent = "--";
     $("cameraY").textContent = "--";
 
-    offsetHistory = [];
+        offsetHistory = [];
+    renderMeasurementChart();
 
     setBadge("cameraStatus", "NO MEASUREMENT", "warn");
     setBadge("trendStatus", "UNAVAILABLE", "warn");
@@ -524,7 +773,7 @@ function updateCameraPanel(vision) {
   if (offsetHistory.length > 8) {
     offsetHistory.shift();
   }
-
+renderMeasurementChart();
   // Wait until enough readings have arrived.
   if (offsetHistory.length < 6) {
     setBadge("trendStatus", "COLLECTING", "warn");
@@ -550,9 +799,125 @@ function updateCameraPanel(vision) {
   } else {
     setBadge("trendStatus", "STABLE", "good");
   }
+  
+}
+function updateCameraFreshness(vision) {
+  function updateStatus(id, age) {
+    if (typeof age !== "number" || !Number.isFinite(age)) {
+      setBadge(id, "UNKNOWN", "warn");
+      return;
+    }
+
+    if (age <= 1.5) {
+      setBadge(id, `FRESH (${age.toFixed(2)}s)`, "good");
+    } else {
+      setBadge(id, `STALE (${age.toFixed(2)}s)`, "bad");
+    }
+  }
+
+  updateStatus("topCameraFreshness", vision.top_frame_age);
+  updateStatus("bottomCameraFreshness", vision.bottom_frame_age);
+    // Update the normal-view camera overview.
+  const topFresh =
+    typeof vision.top_frame_age === "number" &&
+    vision.top_frame_age <= 1.5;
+
+  const bottomFresh =
+    typeof vision.bottom_frame_age === "number" &&
+    vision.bottom_frame_age <= 1.5;
+
+  setBadge(
+    "overviewTopCamera",
+    topFresh ? "FRESH" : "STALE / UNKNOWN",
+    topFresh ? "good" : "warn"
+  );
+
+  setBadge(
+    "overviewBottomCamera",
+    bottomFresh ? "FRESH" : "STALE / UNKNOWN",
+    bottomFresh ? "good" : "warn"
+  );
+
+  const referenceLocked = vision.pad_reference_locked === true;
+
+  setBadge(
+    "overviewBullseye",
+    referenceLocked ? "LOCKED" : "NOT LOCKED",
+    referenceLocked ? "good" : "warn"
+  );
+
+  const camerasReady = topFresh && bottomFresh;
+
+  setBadge(
+    "cameraOverviewStatus",
+    camerasReady ? "CAMERAS REPORTING" : "CHECK CAMERAS",
+    camerasReady ? "good" : "warn"
+  );
+}
+function updateSystemHealth(data) {
+  const vision = data.vision || {};
+
+updateCameraFreshness(vision);
+
+  // Top camera: marker 4
+  if (typeof vision.top_found === "boolean") {
+    setHealth(
+      "healthTop",
+      vision.top_found ? "DETECTED" : "NOT DETECTED",
+      vision.top_found ? "good" : "warn"
+    );
+  } else {
+    setHealth("healthTop", "UNKNOWN", "warn");
+  }
+
+  // Bottom camera: marker 5
+  if (typeof vision.bottom_found === "boolean") {
+    setHealth(
+      "healthBottom",
+      vision.bottom_found ? "DETECTED" : "NOT DETECTED",
+      vision.bottom_found ? "good" : "warn"
+    );
+  } else {
+    setHealth("healthBottom", "UNKNOWN", "warn");
+  }
+
+  // Ultrasonic sensor
+  const distance = Number(data.distance_cm);
+
+  if (
+    data.distance_cm !== null &&
+    data.distance_cm !== undefined &&
+    Number.isFinite(distance) &&
+    distance > 0
+  ) {
+    setHealth("healthUltrasonic", "READING OK", "good");
+  } else {
+    setHealth("healthUltrasonic", "CHECK READING", "warn");
+  }
+
+  // Four microlevers
+  const switches = Array.isArray(data.switches)
+    ? data.switches
+    : [];
+
+  const validSwitches = GPIO_PINS.every(pin =>
+    switches.some(item =>
+      Number(item.gpio) === pin &&
+      typeof item.pressed === "boolean"
+    )
+  );
+
+  setHealth(
+    "healthLevers",
+    validSwitches ? "4 STATES RECEIVED" : "INCOMPLETE",
+    validSwitches ? "good" : "warn"
+  );
+
+  updateOverallHealth();
 }
 function updateDashboard(data) {
   lastData = data;
+  updateSystemHealth(data);
 
   // Height
   const distance = data.distance_cm == null
@@ -604,6 +969,7 @@ function updateDashboard(data) {
 
   $("warning").className = "warning-text";
 }
+
 function refreshFreshness() {
   if (lastUpdateMs === null) {
     setConnection();
@@ -614,11 +980,37 @@ function refreshFreshness() {
 
   setConnection();
 
-  if (age > 5) {
+  if (listenerError) {
+    return;
+  }
+
+    if (age > 5) {
+    // The combined Firebase feed has stopped updating.
+    setHealth("healthTop", "STALE", "bad");
+    setHealth("healthBottom", "STALE", "bad");
+    setHealth("healthUltrasonic", "STALE", "bad");
+    setHealth("healthLevers", "STALE", "bad");
+
+    setBadge("topCameraFreshness", "STALE", "bad");
+    setBadge("bottomCameraFreshness", "STALE", "bad");
+
+    // Update Camera Overview as well.
+    setBadge("overviewTopCamera", "STALE", "bad");
+    setBadge("overviewBottomCamera", "STALE", "bad");
+    setBadge("cameraOverviewStatus", "DATA STALE", "bad");
+
+    setHealth("overallHealth", "DATA STALE", "bad");
+
     $("warning").textContent =
-      "Data is delayed. Displayed readings may be old.";
+      "No recent updates received. Displayed readings may be outdated.";
+
+    $("warning").className = "warning-text alert";
+  } else if (lastData) {
+    // Restore individual statuses when fresh updates resume.
+    updateSystemHealth(lastData);
   }
 }
+
 
 signInAnonymously(auth)
   .then(() => {
@@ -632,6 +1024,22 @@ signInAnonymously(auth)
       const data = snapshot.val();
 
       if (!data) {
+        [
+  "healthTop",
+  "healthBottom",
+  "healthUltrasonic",
+  "healthLevers",
+  "healthFirebase"
+].forEach(id => setHealth(id, "UNKNOWN", "warn"));
+
+setHealth("overallHealth", "NO DATA", "warn");
+setBadge("topCameraFreshness", "UNKNOWN", "warn");
+setBadge("bottomCameraFreshness", "UNKNOWN", "warn");
+
+setBadge("overviewTopCamera", "UNKNOWN", "warn");
+setBadge("overviewBottomCamera", "UNKNOWN", "warn");
+setBadge("overviewBullseye", "UNKNOWN", "warn");
+setBadge("cameraOverviewStatus", "WAITING FOR DATA", "warn");
         offsetHistory = [];
 
         $("cameraX").textContent = "--";
@@ -703,7 +1111,21 @@ signInAnonymously(auth)
 
     setConnection();
   });
+const technicalToggle = $("technicalToggle");
+const technicalDetails = $("technicalDetails");
 
+technicalToggle.addEventListener("click", () => {
+  const isOpening = technicalDetails.hidden;
+
+  technicalDetails.hidden = !isOpening;
+
+  technicalToggle.setAttribute(
+    "aria-expanded",
+    String(isOpening)
+  );
+
+  $("technicalArrow").textContent = isOpening ? "－" : "＋";
+});
 
 setInterval(refreshFreshness, 1000);
 </script>
