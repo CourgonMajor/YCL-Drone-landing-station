@@ -5,8 +5,8 @@
 #include <ESPmDNS.h>
 
 // Enter your Wi-Fi credentials
-const char* WIFI_SSID = "JaydenOP";
-const char* WIFI_PASSWORD = "soans2212";
+const char* WIFI_SSID = "REDACTED";
+const char* WIFI_PASSWORD = "REDACTED";
 
 // Microlevers
 const uint8_t SWITCH_PINS[] = {14, 13, 25, 33};
