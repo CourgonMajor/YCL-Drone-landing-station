@@ -4,6 +4,7 @@ This first version reports image offsets and deliberately displays HOLD. It
 does not calculate a safe descent path until both camera views and the pole
 clearance zone have been calibrated for the actual installation.
 """
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from collections import deque
 import time
 import threading
@@ -324,6 +325,7 @@ def find_marker(
     last_ids = None
 
     for candidate_image, scale in attempts:
+        
         corners, ids, rejected = detector.detectMarkers(candidate_image)
         last_corners = corners
         last_ids = ids
@@ -998,10 +1000,9 @@ def get_esp32_status(esp32_url, request_lock):
         with urllib.request.urlopen(url, timeout=1.0) as response:
             return json.loads(response.read())
 
-def firebase_upload_worker(
-    esp32_url, firebase, stop_event, request_lock
-):
+def firebase_upload_worker(esp32_url, firebase, stop_event, request_lock):
     last_warning = 0.0
+    last_fb_upload = 0.0
     while not stop_event.is_set():
         try:
             esp_data = get_esp32_status(esp32_url, request_lock)
@@ -1009,21 +1010,26 @@ def firebase_upload_worker(
             if time.monotonic() - last_warning > 5:
                 print(f"\nESP32 status read failed: {error}")
                 last_warning = time.monotonic()
-            stop_event.wait(1.0)
+            stop_event.wait(0.1)
             continue
-        combined_data = {
-            **esp_data,
-            "updated_at": datetime.datetime.now(
-                datetime.timezone.utc
-            ).isoformat()
-        }
-        try:
-            firebase.upload(combined_data)
-        except Exception as error:
-            if time.monotonic() - last_warning > 5:
-                print(f"\nFirebase upload failed: {error}")
-                last_warning = time.monotonic()
-        stop_event.wait(1.0)
+
+        now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        with latest_local_lock:
+            latest_local_data["distance_cm"] = esp_data.get("distance_cm")
+            latest_local_data["switches"] = esp_data.get("switches", [])
+            latest_local_data["updated_at"] = now_iso
+
+        # Only upload to Firebase every 2 seconds so it never blocks local speed
+        if time.monotonic() - last_fb_upload >= 2.0:
+            try:
+                firebase.upload({**esp_data, "updated_at": now_iso})
+                last_fb_upload = time.monotonic()
+            except Exception as error:
+                if time.monotonic() - last_warning > 5:
+                    print(f"\nFirebase upload failed: {error}")
+                    last_warning = time.monotonic()
+
+        stop_event.wait(0.05)
 def describe_image_offset(dx, dy):
     if dx > 0:
         horizontal = f"{abs(dx):.0f} mm image-right"
@@ -1062,7 +1068,30 @@ def describe_offset_trend(history):
         return "OBSERVED OFFSET DECREASING"
     else:
         return "OBSERVED OFFSET STABLE"
+latest_local_data = {"vision": {}, "switches": [], "distance_cm": None}
+latest_local_lock = threading.Lock()
 
+class LocalDataHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == "/data":
+            with latest_local_lock:
+                body = json.dumps(latest_local_data).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(body)
+        else:
+            self.send_response(404)
+            self.end_headers()
+
+    def log_message(self, format, *args):
+        pass  # keep terminal clean
+
+def start_local_server(port=8765):
+    server = ThreadingHTTPServer(("0.0.0.0", port), LocalDataHandler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    print(f"Fast local feed running at http://localhost:{port}/data")
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--down-camera", type=int, default=0,
@@ -1079,7 +1108,7 @@ def main():
     print(f"ESP32 URL being used: {args.esp32}")
     print("Down camera:", args.down_camera)
     print("Up camera:", args.up_camera)
-
+    start_local_server(8765)
     if not hasattr(cv2, "aruco"):
         raise RuntimeError("Install opencv-contrib-python; it includes cv2.aruco")
     aruco = cv2.aruco
@@ -1098,8 +1127,13 @@ def main():
     top_params.cornerRefinementMaxIterations = 30
     top_params.cornerRefinementMinAccuracy = 0.1
     top_detector = aruco.ArucoDetector(dictionary, top_params)
-    # Keep the original detector settings for marker 5
+    # Detector settings for marker 5 (sees smaller/farther markers)
     bottom_params = aruco.DetectorParameters()
+    bottom_params.minMarkerPerimeterRate = 0.015
+    bottom_params.polygonalApproxAccuracyRate = 0.05
+    bottom_params.adaptiveThreshWinSizeMin = 3
+    bottom_params.adaptiveThreshWinSizeMax = 23
+    bottom_params.adaptiveThreshWinSizeStep = 10
     bottom_detector = aruco.ArucoDetector(dictionary, bottom_params)
 
     down = cv2.VideoCapture(args.down_camera, cv2.CAP_ANY)
@@ -1492,6 +1526,14 @@ def main():
 
                 bottom_dx_px = bottom[0] - ux
                 bottom_dy_px = bottom[1] - uy
+                b_pts = bottom_corners[0][0]
+                bottom_area = float(cv2.contourArea(b_pts))
+                bottom_yaw_deg = float(
+                    np.degrees(np.arctan2(
+                        b_pts[1][1] - b_pts[0][1],
+                        b_pts[1][0] - b_pts[0][0]
+                    ))
+                )
 
                 cv2.drawMarker(
                     up_frame,
@@ -1518,6 +1560,7 @@ def main():
 
             else:
                 bottom_dx_px = bottom_dy_px = None
+                bottom_area = bottom_yaw_deg = None
                 bottom_text = (
                     f"BOTTOM: waiting for marker {args.bottom_id}"
                 )
@@ -1598,6 +1641,12 @@ def main():
                         round(bottom_dy_px, 1)
                     ]
                 ),
+                "bottom_marker_area": (
+                    None if bottom_area is None else round(bottom_area, 1)
+                ),
+                "bottom_yaw_deg": (
+                    None if bottom_yaw_deg is None else round(bottom_yaw_deg, 1)
+                ),
                 "warning": (
                     "Bullseye reference is locked for this session; "
                     "keep camera and board still. No descent or "
@@ -1605,9 +1654,15 @@ def main():
                 ),
             }
 
+            with latest_local_lock:
+                latest_local_data["vision"] = payload
+                latest_local_data["updated_at"] = datetime.datetime.now(
+                    datetime.timezone.utc
+                ).isoformat()
+
             now = time.monotonic()
 
-            if now - last_post >= 1.0:
+            if now - last_post >= 0.2:
                 # Keep only the newest payload. The camera loop never waits
                 # for Wi-Fi or an ESP32 HTTP timeout.
                 try:
